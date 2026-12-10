@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pocket Ledger</title>
+<meta name="theme-color" content="#0b5d63">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool used on the phone several times a day
+   IDEA a bank passbook: one running balance, every line accounted for
+   PICTURE the available balance as the large figure, split into bank and cash, with the month's category bars under it
+   COLOUR white ground, near-black ink, deep teal lead, a muted red for money out
+   TYPE Libre Caslon Text for figures and headings + Inter for everything else
+   LAYOUT phone: balance, month, coming bills, recent; tabs at the bottom; laptop: same column, centred */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e9eef0);--mute:light-dark(#5d656b,#9aa6ab);--rule:light-dark(#e3e7ea,#22302f);--soft:light-dark(#f2f6f6,#13201f);--teal:light-dark(#0b5d63,#4fb3b9);--tealbg:light-dark(#e3f0f0,#123336);--red:light-dark(#a8432f,#e08a76);--bar:light-dark(#c9d3d6,#34474a);--amber:light-dark(#b7791f,#e3b45a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.app{max-width:560px;margin:0 auto;padding:12px max(5vw,16px,env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(5vw,16px,env(safe-area-inset-left,0px))}
+h1{font:700 22px/1.1 "Libre Caslon Text",Georgia,serif;letter-spacing:-.02em;margin:8px 0 0}
+h2{font:700 19px/1.2 "Libre Caslon Text",Georgia,serif;margin:28px 0 10px;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero{margin-top:14px;padding:20px;border-radius:18px;background:var(--teal);color:#fff}
+.hero .lbl{font-size:14px;opacity:.85}
+.hero .big{font:400 clamp(44px,13vw,64px)/1 "Libre Caslon Text",Georgia,serif;letter-spacing:-.02em;margin:6px 0 16px}
+.hero .big small{font:500 16px Inter,sans-serif;opacity:.85;margin-left:6px}
+.split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid rgba(255,255,255,.25);padding-top:12px}
+.split div{font-size:13px;opacity:.9}
+.split b{display:block;font:600 18px Inter,sans-serif;opacity:1}
+.row2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ghost{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+.ghost:hover{border-color:var(--teal)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.figs div{font-size:13px;color:var(--mute)}
+.figs b{display:block;font:600 20px Inter,sans-serif;color:var(--ink)}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--bar)}
+.bar:first-child .t i{background:var(--teal)}
+.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list{border-top:1px solid var(--rule)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 2px;border-bottom:1px solid var(--rule);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.item:hover{background:var(--soft)}
+.item .d{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .s{font-size:13px;color:var(--mute);grid-column:1}
+.item .a{grid-row:1/3;grid-column:2;align-self:center;font-weight:600}
+.out{color:var(--ink)}.in{color:var(--teal)}.mv{color:var(--mute)}
+.day{font-size:13px;color:var(--mute);margin:18px 0 4px;display:flex;justify-content:space-between}
+.bill{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--rule)}
+.bill .s{font-size:13px;color:var(--mute)}
+.pay{border:0;border-radius:999px;padding:7px 14px;background:var(--teal);color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.bname{border:0;background:none;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit}.bname:hover{color:var(--teal)}
+.paid{font-size:13px;color:var(--teal);font-weight:600;padding:7px 4px}
+.note{font-size:14px;color:var(--mute);margin:8px 0}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.mnav button{border:1px solid var(--rule);background:var(--bg);border-radius:10px;width:44px;height:40px;cursor:pointer;font-size:18px}
+.mnav b{font:700 20px "Libre Caslon Text",Georgia,serif}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--rule);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav .in2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px;width:100%;gap:2px;align-items:center}
+nav button{border:0;background:none;padding:8px 2px;font-size:13px;color:var(--mute);cursor:pointer;border-radius:10px}
+nav button[aria-current=true]{color:var(--teal);font-weight:600;background:var(--tealbg)}
+nav .add{background:var(--teal);color:#fff;font-size:26px;line-height:1;height:48px;width:48px;justify-self:center;border-radius:50%;padding:0}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet form{background:var(--bg);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px max(5vw,16px) calc(18px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--soft);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:none;padding:9px 4px;border-radius:9px;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.amt{display:flex;align-items:baseline;gap:8px;margin:14px 0 6px;border-bottom:2px solid var(--teal)}
+.amt input{border:0;background:none;outline:0;font:400 44px "Libre Caslon Text",Georgia,serif;width:100%;padding:4px 0}
+.amt span{color:var(--mute)}
+label.f{display:block;font-size:13px;color:var(--mute);margin-top:14px}
+.inp{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--bg);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.quick button{background:var(--soft);border-color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}
+.actions{display:flex;gap:10px;margin-top:18px}
+.save{flex:1;border:0;border-radius:12px;padding:14px;background:var(--teal);color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+.del{border:1px solid var(--red);color:var(--red);background:none;border-radius:12px;padding:14px;cursor:pointer}
+.cancel{border:1px solid var(--rule);background:none;border-radius:12px;padding:14px;cursor:pointer}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:20;display:flex;gap:14px;align-items:center}
+.toast button{background:none;border:0;color:var(--bg);font-weight:700;text-decoration:underline;cursor:pointer}
+.empty{padding:40px 0;color:var(--mute);text-align:center}
+.err{color:var(--red);font-size:14px;margin-top:8px}
+.daily{margin-top:12px;padding:14px 16px;border-radius:14px;background:var(--tealbg);display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.daily b{font:400 30px/1 "Libre Caslon Text",Georgia,serif;color:var(--teal)}
+.daily.over b{color:var(--red)}
+.daily span{font-size:14px;color:var(--mute)}
+.chg{font-size:12px;color:var(--mute);margin-left:6px;font-weight:500}
+.chg.up{color:var(--red)}.chg.down{color:var(--teal)}
+.goal{margin-top:12px;padding:14px 16px;border:1px solid var(--rule);border-radius:14px}
+.goal .gt{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.goal .t{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin:8px 0 4px}
+.goal .t i{display:block;height:100%;background:var(--teal)}
+.fc{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:baseline;padding:10px 2px;border-bottom:1px solid var(--rule);font-size:15px}
+.fc.h{font-size:13px;color:var(--mute);border-bottom:1px solid var(--rule)}
+.fc .s{grid-column:1/-1;font-size:13px;color:var(--teal)}
+.fc span:not(:first-child){text-align:right}
+.srch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,10em);gap:8px;margin-top:12px}
+.srch .inp{margin-top:0}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;padding:9px 2px;border-bottom:1px solid var(--rule);font-size:14px;align-items:baseline}
+.cnt b{font-weight:600}
+.its{display:grid;gap:6px;margin-top:6px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 44px;gap:8px;align-items:center}
+.it .inp,.iadd .inp{margin-top:0;padding:9px 10px}
+.it small{color:var(--mute);font-size:12px}
+.rm{height:42px;border:1px solid var(--rule);background:var(--bg);border-radius:10px;cursor:pointer;font-size:18px}
+.iadd{display:grid;grid-template-columns:minmax(0,1fr) 6.5em auto;gap:8px;margin-top:8px}
+textarea.inp{min-height:180px;font:13px/1.4 ui-monospace,Menlo,monospace}
+@media(prefers-reduced-motion:no-preference){.sheet form{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+
+.daily{width:100%;border:0;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.split{grid-template-columns:repeat(auto-fit,minmax(5.5em,1fr))}
+.bud .t i{background:var(--teal)!important}.bud.warn .t i{background:var(--amber)!important}.bud.over .t i{background:var(--red)!important}.bud.over .num{color:var(--red)}
+.bar{grid-template-columns:112px minmax(0,1fr) auto}
+.goal{display:block;width:100%;text-align:left;background:var(--bg);color:inherit;font:inherit;cursor:pointer}
+.bk{display:block;margin-top:12px;border:0;background:none;padding:0;font-size:13px;color:var(--mute);cursor:pointer;text-decoration:underline}.bk.old{color:var(--red)}
+.lnk{border:0;background:none;padding:0;color:var(--teal);font:inherit;text-decoration:underline;cursor:pointer}
+.ft{border-top:1px solid var(--rule)}.ft div{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--rule);font-size:15px}.ft span{color:var(--mute)}.ft .tot{font-weight:700}.ft .tot span{color:var(--ink)}
+.fig{position:relative;height:240px;margin-top:6px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.warnline{font-size:14px;color:var(--red);margin:8px 0;font-weight:500}
+.cnt.hd{color:var(--mute);font-size:13px}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.budg{display:grid;gap:8px;margin-top:8px}.budg label{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}.budg label span{display:flex;flex-direction:column}.budg small{color:var(--mute);font-size:12px}.budg .inp{margin-top:0;padding:8px 10px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px}.eye{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.35);background:none;color:#fff;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;cursor:pointer}.eye:hover{background:rgba(255,255,255,.12)}
+.smsnote{font-size:13px;color:var(--teal);background:var(--tealbg);border-radius:10px;padding:8px 12px;margin:12px 0 0}.smsbtn{margin-top:12px;width:100%}
+.pay:disabled,.save:disabled{opacity:.6;cursor:default}
+</style>
+<div class="app">
+  <h1>Pocket Ledger</h1>
+  <div id="view"><p class="empty" id="loading">Loading your ledger…</p></div>
+</div>
+<nav><div class="in2">
+  <button data-tab="home" aria-current="true">Home</button>
+  <button data-tab="log">Log</button>
+  <button class="add" id="addBtn" aria-label="Add entry">+</button>
+  <button data-tab="bills">Bills</button>
+  <button data-tab="month">Month</button>
+</div></nav>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script type="module" src="screens.js"></script>
